@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SafeCircle map</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<style>
+  html, body { height: 100%; margin: 0; padding: 0; background: #0B1220; font-family: -apple-system, Roboto, "Segoe UI", sans-serif; }
+  #map { position: absolute; inset: 0; background: #0B1220; }
+  /* Dark map: invert the OpenStreetMap tiles so the map matches the app's dark theme. */
+  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.94) saturate(0.85); }
+  .leaflet-container { background: #0B1220; }
+  .leaflet-control-attribution { font-size: 9px !important; background: rgba(17,26,43,.88) !important; color: #93A4BD !important; padding: 1px 5px !important; }
+  .leaflet-control-attribution a { color: #5EEAD4 !important; }
+  .leaflet-bar { border: 1px solid #33455F !important; box-shadow: 0 2px 8px rgba(0,0,0,.45) !important; }
+  .leaflet-bar a, .leaflet-bar a:hover { background: #111A2B !important; color: #E6EDF7 !important; border-bottom-color: #233149 !important; }
+  .leaflet-bar a.leaflet-disabled { background: #0D1626 !important; color: #465872 !important; }
+  .leaflet-tooltip { background: #111A2B !important; color: #E6EDF7 !important; border: 1px solid #33455F !important; box-shadow: 0 2px 8px rgba(0,0,0,.45) !important; }
+  .leaflet-tooltip-top:before { border-top-color: #111A2B !important; }
+  .sc-legend {
+    position: absolute; left: 10px; bottom: 22px; z-index: 600;
+    background: rgba(17,26,43,.94); border: 1px solid #233149; border-radius: 12px;
+    padding: 8px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+    font-size: 11px; color: #C3CEDF; line-height: 1.7; pointer-events: none;
+  }
+  .sc-legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; border: 1.5px solid #0B1220; box-shadow: 0 0 0 1px rgba(230,237,247,.18); }
+  .sc-pop { font-family: -apple-system, Roboto, "Segoe UI", sans-serif; color: #E6EDF7; min-width: 230px; max-width: 280px; padding: 2px 0; }
+  .sc-pop-title { font-size: 15px; font-weight: 700; line-height: 1.25; margin-bottom: 3px; color: #E6EDF7; }
+  .sc-pop-meta { font-size: 11.5px; color: #5EEAD4; font-weight: 600; margin-bottom: 7px; }
+  .sc-pop-meta.alert { color: #F87171; }
+  .sc-pop-line { font-size: 12.5px; color: #C3CEDF; line-height: 1.35; }
+  .sc-pop-street { font-weight: 600; color: #E6EDF7; margin-bottom: 2px; }
+  .sc-pop-head { display: flex; align-items: flex-start; margin-bottom: 9px; }
+  .sc-pop-photo {
+    position: relative; flex: 0 0 auto; width: 68px; height: 80px; margin-right: 11px;
+    border-radius: 10px; overflow: hidden; background: #1A2740; border: 1px solid #233149;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sc-pop-photo svg { width: 32px; height: 32px; fill: #465872; position: relative; z-index: 0; }
+  .sc-pop-photo.has-photo svg { display: none; }
+  .sc-pop-photo img.sc-pop-img {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 2;
+    object-fit: cover; display: none; border-radius: 10px; background: #1A2740;
+  }
+  .sc-pop-photo img.sc-pop-img.sc-loaded { display: block; }
+  .sc-pop-headtext { flex: 1 1 auto; min-width: 0; }
+  .sc-pop-headtext .sc-pop-title { margin-bottom: 2px; }
+  .sc-pop-headtext .sc-pop-meta { margin-bottom: 3px; }
+  .sc-pop-btn {
+    display: block; width: 100%; margin-top: 9px; padding: 8px 10px; border: 0; border-radius: 8px;
+    background: #14B8A6; color: #04211E; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .sc-pop-note { font-size: 10px; color: #93A4BD; line-height: 1.35; margin-top: 7px; }
+  .leaflet-popup-content-wrapper { border-radius: 13px; background: #111A2B; color: #E6EDF7; border: 1px solid #33455F; box-shadow: 0 6px 24px rgba(0,0,0,.55); }
+  .leaflet-popup-tip { background: #111A2B; border: 1px solid #33455F; box-shadow: none; }
+  .leaflet-popup-content { margin: 12px 14px; }
+  .leaflet-container a.leaflet-popup-close-button { color: #93A4BD; }
+  .leaflet-container a.leaflet-popup-close-button:hover { color: #E6EDF7; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="sc-legend">
+  <div><span class="dot" style="background:#3B82F6"></span>Search center</div>
+  <div><span class="dot" style="background:#F87171"></span>Registered residence</div>
+  <div><span class="dot" style="background:#FBBF24"></span>Other registered location</div>
+</div>
+<script src="leaflet/leaflet.js"></script>
+<script>
+(function () {
+  var map = L.map('map', { zoomControl: false, attributionControl: true }).setView([39.5, -98.35], 4);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+
+  var layer = L.layerGroup().addTo(map);
+  var centerMarker = null;
+  var radiusCircle = null;
+  var USA_CENTER = [39.5, -98.35];
+  var popupSeq = 0;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+
+  function cleanText(v) {
+    return (v === undefined || v === null) ? '' : String(v);
+  }
+
+  // Shows a loaded thumbnail and takes the silhouette placeholder out of the box completely.
+  function showPopupPhoto(img) {
+    img.setAttribute('data-loaded', '1');
+    img.className = 'sc-pop-img sc-loaded';
+    var wrap = img.parentNode;
+    if (wrap) {
+      wrap.className = 'sc-pop-photo has-photo';
+      var svgs = wrap.getElementsByTagName('svg');
+      for (var i = svgs.length - 1; i >= 0; i--) {
+        if (svgs[i].parentNode === wrap) wrap.removeChild(svgs[i]);
+      }
+    }
+  }
+
+  function personSvg() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z');
+    svg.appendChild(p);
+    return svg;
+  }
+
+  function makePopup(m) {
+    var pid = 'p' + (++popupSeq);
+    var root = el('div', 'sc-pop');
+    root.setAttribute('data-pid', pid);
+
+    var head = el('div', 'sc-pop-head');
+    var photoWrap = el('div', 'sc-pop-photo');
+    photoWrap.appendChild(personSvg());
+    var photo = cleanText(m.photo);
+    if (photo) {
+      var img = document.createElement('img');
+      img.className = 'sc-pop-img';
+      img.alt = '';
+      img.setAttribute('data-pid', pid);
+      img.setAttribute('data-src', photo);
+      photoWrap.appendChild(img);
+    }
+    head.appendChild(photoWrap);
+
+    var headText = el('div', 'sc-pop-headtext');
+    headText.appendChild(el('div', 'sc-pop-title', cleanText(m.title)));
+    var typeLabel = cleanText(m.typeLabel) || 'Registered location';
+    var typeMeta = typeLabel + (m.absconder ? '  ·  Listed as absconded' : '');
+    headText.appendChild(el('div', 'sc-pop-meta' + (m.absconder ? ' alert' : ''), typeMeta));
+    var metaText = cleanText(m.meta);
+    if (metaText) headText.appendChild(el('div', 'sc-pop-line', metaText));
+    head.appendChild(headText);
+    root.appendChild(head);
+
+    var l1 = cleanText(m.line1);
+    var l2 = cleanText(m.line2);
+    if (l1) root.appendChild(el('div', 'sc-pop-line sc-pop-street', l1));
+    if (l2) root.appendChild(el('div', 'sc-pop-line', l2));
+    var uri = cleanText(m.uri);
+    if (uri) {
+      var btn = el('button', 'sc-pop-btn', 'Official registry record ↗');
+      btn.type = 'button';
+      btn.onclick = function () {
+        if (window.AndroidMap && window.AndroidMap.openUri) {
+          try { window.AndroidMap.openUri(uri); } catch (e) { window.open(uri, '_blank'); }
+        } else {
+          window.open(uri, '_blank');
+        }
+      };
+      root.appendChild(btn);
+    }
+    root.appendChild(el('div', 'sc-pop-note', 'Official NSOPW data. Registry information can be outdated or incomplete — verify at the source.'));
+    return root;
+  }
+
+  // Popup photo: ask the app for a cached thumbnail (data URL) instead of loading the image in the page.
+  map.on('popupopen', function (e) {
+    try {
+      var box = e.popup && e.popup.getElement ? e.popup.getElement() : null;
+      if (!box) return;
+      var img = box.querySelector('img.sc-pop-img');
+      if (!img || img.getAttribute('data-loaded') === '1') return;
+      var pid = img.getAttribute('data-pid');
+      var src = img.getAttribute('data-src');
+      if (!pid || !src) return;
+      if (window.AndroidMap && window.AndroidMap.requestPhoto) {
+        window.AndroidMap.requestPhoto(pid, src);
+      } else {
+        img.onload = function () { showPopupPhoto(img); };
+        img.src = src;
+      }
+    } catch (err) {}
+  });
+
+  window.SCMap = {
+    setPhoto: function (pid, dataUrl) {
+      try {
+        var imgs = document.querySelectorAll('img.sc-pop-img[data-pid="' + pid + '"]');
+        for (var i = 0; i < imgs.length; i++) {
+          (function (img) {
+            if (img.getAttribute('data-loaded') === '1') return;
+            if (!dataUrl) {
+              img.setAttribute('data-failed', '1');
+              return;
+            }
+            img.onload = function () { showPopupPhoto(img); };
+            img.onerror = function () { img.setAttribute('data-failed', '1'); };
+            img.src = dataUrl;
+            if (img.complete && img.naturalWidth > 0) {
+              showPopupPhoto(img);
+            }
+          })(imgs[i]);
+        }
+      } catch (err) {}
+    },
+    setScene: function (scene) {
+      scene = scene || {};
+      layer.clearLayers();
+      if (centerMarker) { map.removeLayer(centerMarker); centerMarker = null; }
+      if (radiusCircle) { map.removeLayer(radiusCircle); radiusCircle = null; }
+
+      var center = scene.center;
+      var radiusMi = Number(scene.radiusMi) || 0;
+      var bounds = [];
+      var markerCount = 0;
+
+      if (center && typeof center.lat === 'number' && typeof center.lng === 'number') {
+        var cLatLng = [center.lat, center.lng];
+        radiusCircle = L.circle(cLatLng, {
+          radius: Math.max(0.1, radiusMi) * 1609.344,
+          color: '#2DD4BF', weight: 1.5, opacity: 0.9,
+          fillColor: '#2DD4BF', fillOpacity: 0.07, interactive: false
+        }).addTo(map);
+        centerMarker = L.circleMarker(cLatLng, {
+          radius: 7, color: '#E6EDF7', weight: 2.5, fillColor: '#3B82F6', fillOpacity: 1
+        }).addTo(map);
+        var p = el('div', 'sc-pop');
+        p.appendChild(el('div', 'sc-pop-title', cleanText(scene.centerLabel) || 'Search center'));
+        p.appendChild(el('div', 'sc-pop-line', 'This circle is ' + (Math.round(radiusMi * 10) / 10) + ' mile' + (radiusMi === 1 ? '' : 's') + ' around the search point.'));
+        centerMarker.bindPopup(p, { maxWidth: 240 });
+        centerMarker.bindTooltip(cleanText(scene.centerLabel) || 'Search center', { direction: 'top', offset: [0, -7] });
+      }
+
+      var markers = scene.markers || [];
+      for (var i = 0; i < markers.length; i++) {
+        var m = markers[i];
+        if (!m || typeof m.lat !== 'number' || typeof m.lng !== 'number') continue;
+        var isResidence = m.typeLabel === 'Residence';
+        var color = isResidence ? '#F87171' : '#FBBF24';
+        var mk = L.circleMarker([m.lat, m.lng], {
+          radius: 6.5, color: '#0B1220', weight: 2, fillColor: color, fillOpacity: 0.96
+        });
+        mk.bindPopup(makePopup(m), { maxWidth: 300, minWidth: 240, autoPanPadding: [20, 20] });
+        layer.addLayer(mk);
+        bounds.push([m.lat, m.lng]);
+        markerCount++;
+      }
+
+      if (center && typeof center.lat === 'number' && typeof center.lng === 'number') {
+        map.setView([center.lat, center.lng], radiusMi <= 1 ? 13 : 12, { animate: false });
+      } else if (bounds.length === 1) {
+        map.setView(bounds[0], 14, { animate: false });
+      } else if (bounds.length > 1) {
+        map.fitBounds(bounds, { padding: [38, 38], maxZoom: 15, animate: false });
+      } else {
+        map.setView(USA_CENTER, 4, { animate: false });
+      }
+
+      if (center && radiusCircle) radiusCircle.bringToBack();
+      if (centerMarker) centerMarker.bringToFront();
+      if (window.AndroidMap && window.AndroidMap.onSceneShown) {
+        try { window.AndroidMap.onSceneShown(markerCount); } catch (e) {}
+      }
+    }
+  };
+
+  // Some WebViews do not fire resize reliably when first shown; this keeps tiles crisp.
+  window.addEventListener('resize', function () { setTimeout(function () { map.invalidateSize(); }, 80); });
+  setTimeout(function () { map.invalidateSize(); }, 250);
+})();
+</script>
+</body>
+</html>
