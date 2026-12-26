@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SafeCircle keeps HTTPS-only traffic by default. A few state registries still publish their
+  official record pages over plain HTTP with no working HTTPS endpoint; those hosts alone are
+  allowed cleartext so the in-app record viewer and summary reader can open them.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">www.nvsexoffenders.gov</domain>
+        <domain includeSubdomains="true">nvsexoffenders.gov</domain>
+        <domain includeSubdomains="true">kspsor.state.ky.us</domain>
+        <domain includeSubdomains="true">sor.csosa.net</domain>
+    </domain-config>
+</network-security-config>

@@ -20,11 +20,18 @@ Every fork and derivative work must stay free of charge and keep the same terms.
 
 | Tab | What it does |
 | --- | --- |
-| **Search** | Searches the official U.S. Department of Justice national registry (NSOPW) by first name, last name, state/territory/tribe and optional city. Results include photos when the reporting registry provides them, age, aliases, registered locations and a link to the official record. |
+| **Search** | Searches the official U.S. Department of Justice national registry (NSOPW) by first name, last name, state/territory/tribe and optional city. Results include photos when the reporting registry provides them, date of birth, age, aliases, registered locations and a link to the official record. Your last search is kept on the phone, so results are still there if the app restarts. |
 | **Map** | Scans registered addresses within 1, 2 or 3 miles of a city, ZIP, coordinates, or your location. Markers distinguish registered residences from other registered locations; tapping a dot shows a popup with the person's photo thumbnail, address and a button to open the official record. |
 | **Alerts** | Optional proximity alerts while the phone has location: checks in the background about every 1–2 minutes and notifies you of registered addresses within your chosen radius. No location history is kept. |
 | **Research** | Finds recent news headlines for a name (Google News RSS) and opens public court-record and web searches (CourtListener, Google News, Google) in your browser. |
 | **World** | Searchable **UK** community records (offenders.org.uk — third-party, compiled from news reports) and **Nigeria**'s official NAPTIP sexual offender database (NSOD), plus one-tap links to other countries' public registers and official checks. |
+
+### Offense summaries and in-app official records
+
+- **Offense & conviction summary.** When you open a person, SafeCircle reads that person's official state registry page once, right then, and shows the offense, statute/code, conviction date, county, victim age and other details the registry publishes, in a readable card with a tier/classification pill where the state lists one.
+- **Official records open inside the app.** Tapping "Official record" opens the state registry page in a built-in dark viewer, so your search and results are still there when you come back. A browser button is always one tap away.
+- **Some states can't be summarized.** Registries that require a CAPTCHA, show a terms page first, or build pages purely with JavaScript can't be read automatically; the app says so plainly and lets you open the full record in the in-app viewer instead.
+- **Polite by design.** Pages are fetched only when you open a person (at most two requests for that record), never in the background, never crawled, and only a small in-memory cache of recently viewed summaries is kept.
 
 The whole app is **natively dark**, from the ground up.
 
@@ -33,6 +40,8 @@ The whole app is **natively dark**, from the ground up.
 - No account, no sign-up, no analytics, no crash reporting, no ads, no third-party tracking SDKs.
 - Searches go directly from your device to the official/selected source. SafeCircle has no server of its own.
 - Photos are cached on the device to avoid repeat downloads. Alert locations are not stored as history.
+- Your last search (the names you typed and the results shown) is saved only in the app's private storage on your phone so it survives closing the app. You can clear it any time from Android's app storage settings.
+- Offense summaries are read from the official state registry page when you open a person and are not uploaded anywhere or saved by SafeCircle. A few registries only publish over plain HTTP; those hosts alone are allowed cleartext traffic by the app's network security config.
 - SafeCircle asks for: Internet; optional Location (for nearby scans and alerts); optional Notifications and a foreground location service (only while alerts are on).
 
 ## Data sources and disclaimers
@@ -40,6 +49,7 @@ The whole app is **natively dark**, from the ground up.
 SafeCircle is an **independent project**. It is not affiliated with, endorsed by, or operated by the U.S. Department of Justice, NSOPW, any state or tribal registry, NAPTIP, offenders.org.uk, or any government.
 
 - **United States — NSOPW (official).** Data comes from the U.S. Department of Justice national registry and participating state, territorial and tribal registries. It can be delayed, incomplete, or incorrect; always confirm on the [official record](https://www.nsopw.gov/).
+- **Offense & conviction summaries.** These are read from the linked official state registry record at the moment you open a person. Supported registries include TX, GA, MI, VA, PA, MS, NC, MO, NE, WV, KY, CA, ID, NH, KS and DC; results reflect whatever that page shows at that moment and may be changed or removed by the registry. States whose pages need a CAPTCHA, agreement click, or JavaScript-only viewer are not summarized — open the official record in the app instead.
 - **United Kingdom — offenders.org.uk (third-party).** The UK has **no public sex offender register**. The UK records in the World tab come from [offenders.org.uk](https://offenders.org.uk/), an independent community database compiled from news reports and **not** a police register. Treat every UK record as unverified and check the linked source article. Official UK routes are [Sarah's Law (police disclosure)](https://www.gov.uk/guidance/find-out-if-a-person-has-a-record-for-child-sexual-offences) and [DBS checks](https://www.gov.uk/find-out-dbs-check).
 - **Nigeria — NAPTIP NSOD (official).** Lists convicted cases only; the same person may appear more than once and most records have no photo. Verify on the [official register](https://nsod.naptip.gov.ng/).
 - **Other countries.** The World tab links to official registers such as South Korea's Sex Offender Notification e, Poland's Register of Sexual Offence Perpetrators, the Maldives Child Sex Offender Registry, and Manitoba's notification program, as well as help lines (Stop It Now, NSPCC, CyberTipline). These pages are run by their respective operators and open in your device browser.
@@ -83,8 +93,12 @@ AndroidManifest.xml        Plain framework manifest (package com.buddyapps.safec
 app.properties             versionCode, versionName, minSdk
 java/com/buddyapps/safecircle/
   MainActivity.java        5-tab dark shell + hidden NSOPW WebView engine
-  SearchTab.java           NSOPW name search + results
-  DetailActivity.java      Full record, locations, photo, official link
+  SearchTab.java           NSOPW name search + results (last search saved on device)
+  DetailActivity.java      Full record, offense summary, locations, photo, official record
+  RecordActivity.java      In-app dark WebView for official state registry pages
+  RecordFetcher.java       One-at-a-time fetch of the opened state record page
+  RecordParser.java        Pure-Java parsers for official state registry record pages
+  RecordSummary.java       Offense & conviction summary model
   MapTab.java              Leaflet map + radius scan results
   AlertsTab.java           Proximity alert setup and status
   MonitorService.java      Foreground location monitor service
@@ -99,7 +113,7 @@ java/com/buddyapps/safecircle/
   ApiClock.java            Shared 20 s API rate-limit gate
   Ui.java                  Dark palette and view helpers
 assets/                    Leaflet + map.html (dark map style & popups)
-res/                       Theme, icons, launcher icon
+res/                       Theme, icons, launcher icon, network security config
 tools/build-apk.sh         Build + sign script (curl-free, Gradle-free)
 ```
 

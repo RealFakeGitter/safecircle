@@ -458,11 +458,11 @@ public class MainActivity extends Activity {
 
         String[] heads = {"Public data, verified at the source", "Alerts have limits", "Other countries", "Use it lawfully", "Your privacy", "Research is third-party"};
         String[] bodies = {
-                "Registry data comes from NSOPW and participating state, territorial, and tribal registries. It can be delayed, incomplete, or incorrect. Always confirm details on the official record.",
+                "Registry data comes from NSOPW and participating state, territorial, and tribal registries. It can be delayed, incomplete, or incorrect. Offense and conviction summaries are read from the official state record page when you open a result, and official records open inside the app so your search stays put. Always confirm details at the source.",
                 "Proximity alerts use the official NSOPW radius search. Only registries that supply map coordinates can be checked this way, and dense areas may return incomplete results. Alerts are not real-time tracking or a guarantee of safety.",
                 "The World tab adds a third-party UK community database (offenders.org.uk, built from news reports — the UK has no public register), Nigeria's official NAPTIP convicted-offender register, and browser links to other countries' registers and official checks. These records can be delayed, incomplete, or wrong; always verify at the source.",
                 "This information is for personal and community safety. Never use it to harass, intimidate, threaten, or retaliate against anyone. In an emergency, call 911.",
-                "No accounts, ads, or analytics. Your location stays on your phone except for the coordinates sent to the official NSOPW service to run a radius search. Searches are not saved to a server by SafeCircle.",
+                "No accounts, ads, or analytics. Your location stays on your phone except for the coordinates sent to the official NSOPW service to run a radius search. Searches are not saved to a server by SafeCircle. Your last search is kept only on your phone so results survive closing the app, and nothing is fetched from state registries except when you open a person.",
                 "News and court links open third-party sites. Same-name results may be about a different person, so check dates, places, and other details before drawing conclusions."
         };
         for (int i = 0; i < heads.length; i++) {

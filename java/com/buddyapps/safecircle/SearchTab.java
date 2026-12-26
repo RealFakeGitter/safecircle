@@ -61,6 +61,8 @@ final class SearchTab implements MainActivity.TabPage {
     private String activeId;
     private int seq;
     private String lastQueryLabel = "";
+    private String retrievedText = "";
+    private static final String SAVE_FILE = "last_search.json";
 
     SearchTab(MainActivity activity) {
         this.activity = activity;
@@ -231,6 +233,133 @@ final class SearchTab implements MainActivity.TabPage {
             }
             return false;
         });
+
+        restoreLastSearch();
+    }
+
+    // ---- Last search persistence (local only: lets results survive closing or backgrounding the app) ----
+
+    private void restoreLastSearch() {
+        try {
+            java.io.File f = new java.io.File(activity.getFilesDir(), SAVE_FILE);
+            if (!f.exists() || f.length() == 0 || f.length() > 4_000_000) return;
+            byte[] buf = new byte[(int) f.length()];
+            java.io.FileInputStream in = new java.io.FileInputStream(f);
+            try {
+                int off = 0;
+                while (off < buf.length) {
+                    int r = in.read(buf, off, buf.length - off);
+                    if (r < 0) break;
+                    off += r;
+                }
+            } finally {
+                try { in.close(); } catch (Exception ignored) {}
+            }
+            JSONObject o = new JSONObject(new String(buf, "UTF-8"));
+            String first = o.optString("first", "");
+            String last = o.optString("last", "");
+            String city = o.optString("city", "");
+            int state = o.optInt("state", 0);
+            String query = o.optString("query", "");
+            String retrieved = o.optString("retrieved", "");
+            String warning = o.optString("warning", "");
+            if (query.isEmpty() || first.isEmpty() || last.isEmpty()) return;
+            if (state < 0 || state >= Registry.STATE_CODES.length) state = 0;
+            ArrayList<Registry.Person> people = new ArrayList<>();
+            JSONArray arr = o.optJSONArray("people");
+            if (arr != null) {
+                for (int i = 0; i < arr.length() && i < Registry.MAX_RESULTS; i++) {
+                    JSONObject po = arr.optJSONObject(i);
+                    if (po == null) continue;
+                    try { people.add(Registry.Person.fromJson(po)); } catch (Exception ignored) {}
+                }
+            }
+            firstInput.setText(first);
+            lastInput.setText(last);
+            cityInput.setText(city);
+            stateSpinner.setSelection(state);
+            lastQueryLabel = query;
+            results.clear();
+            results.addAll(people);
+            showSummary(query, retrieved, warning);
+        } catch (Exception ignored) {
+            // A corrupt or outdated save file is simply ignored.
+        }
+    }
+
+    private void saveLastSearch(String warning) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("first", clean(firstInput));
+            o.put("last", clean(lastInput));
+            o.put("city", clean(cityInput));
+            int state = stateSpinner.getSelectedItemPosition();
+            o.put("state", Math.max(0, state));
+            o.put("query", lastQueryLabel);
+            o.put("retrieved", retrievedText);
+            o.put("warning", warning == null ? "" : warning);
+            JSONArray arr = new JSONArray();
+            for (Registry.Person p : results) arr.put(p.toJson());
+            o.put("people", arr);
+            byte[] data = o.toString().getBytes("UTF-8");
+            java.io.File dir = activity.getFilesDir();
+            java.io.File tmp = new java.io.File(dir, SAVE_FILE + ".tmp");
+            java.io.File dst = new java.io.File(dir, SAVE_FILE);
+            java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
+            try {
+                out.write(data);
+            } finally {
+                try { out.close(); } catch (Exception ignored) {}
+            }
+            if (!tmp.renameTo(dst)) {
+                // Some file systems refuse to rename over an existing file.
+                if (dst.exists()) dst.delete();
+                if (!tmp.renameTo(dst)) tmp.delete();
+            }
+        } catch (Exception ignored) {
+            // Saving is a convenience only; never let it interrupt a search.
+        }
+    }
+
+    /** Shows the result summary card for the current results and last query text. */
+    private void showSummary(String queryLabel, String retrieved, String warning) {
+        adapter.notifyDataSetChanged();
+        initialHolder.setVisibility(View.GONE);
+        summaryHolder.setVisibility(View.VISIBLE);
+
+        int n = results.size();
+        int geocoded = 0;
+        for (Registry.Person p : results) if (p.hasGeo()) geocoded++;
+        if (n == 0) {
+            summaryTitle.setText("No matches found");
+        } else {
+            summaryTitle.setText(n + (n == 1 ? " possible match" : " possible matches"));
+        }
+        summaryQuery.setText(queryLabel);
+        summarySource.setText(retrieved == null || retrieved.isEmpty()
+                ? "Official NSOPW data"
+                : "Official NSOPW data  ·  retrieved " + retrieved);
+
+        if (warning != null && !warning.trim().isEmpty()) {
+            summaryWarn.setText(warning.trim());
+            summaryWarn.setVisibility(View.VISIBLE);
+        } else {
+            summaryWarn.setVisibility(View.GONE);
+        }
+
+        if (n == 0) {
+            summaryEmptyHint.setText("Check the spelling, try a nickname or middle name in the first-name field, or remove the city or state filter. Some registries may be temporarily unavailable.");
+            summaryEmptyHint.setVisibility(View.VISIBLE);
+        } else {
+            summaryEmptyHint.setVisibility(View.GONE);
+        }
+
+        if (geocoded > 0) {
+            mapBtn.setText("Map " + geocoded + (geocoded == 1 ? " result" : " results") + " with coordinates");
+            mapBtn.setVisibility(View.VISIBLE);
+        } else {
+            mapBtn.setVisibility(View.GONE);
+        }
     }
 
     @Override public View view() { return root; }
@@ -433,41 +562,10 @@ final class SearchTab implements MainActivity.TabPage {
 
         results.clear();
         results.addAll(result.people);
-        adapter.notifyDataSetChanged();
-        initialHolder.setVisibility(View.GONE);
-        summaryHolder.setVisibility(View.VISIBLE);
-
-        int n = results.size();
-        int geocoded = 0;
-        for (Registry.Person p : results) if (p.hasGeo()) geocoded++;
-        if (n == 0) {
-            summaryTitle.setText("No matches found");
-        } else {
-            summaryTitle.setText(n + (n == 1 ? " possible match" : " possible matches"));
-        }
-        summaryQuery.setText(lastQueryLabel);
-        summarySource.setText("Official NSOPW data  ·  retrieved " + Ui.today() + " at " + Ui.nowTime());
-
-        if (result.warningText != null && !result.warningText.trim().isEmpty()) {
-            summaryWarn.setText(result.warningText.trim());
-            summaryWarn.setVisibility(View.VISIBLE);
-        } else {
-            summaryWarn.setVisibility(View.GONE);
-        }
-
-        if (n == 0) {
-            summaryEmptyHint.setText("Check the spelling, try a nickname or middle name in the first-name field, or remove the city or state filter. Some registries may be temporarily unavailable.");
-            summaryEmptyHint.setVisibility(View.VISIBLE);
-        } else {
-            summaryEmptyHint.setVisibility(View.GONE);
-        }
-
-        if (geocoded > 0) {
-            mapBtn.setText("Map " + geocoded + (geocoded == 1 ? " result" : " results") + " with coordinates");
-            mapBtn.setVisibility(View.VISIBLE);
-        } else {
-            mapBtn.setVisibility(View.GONE);
-        }
+        retrievedText = Ui.today() + " at " + Ui.nowTime();
+        String warning = result.warningText == null ? "" : result.warningText.trim();
+        showSummary(lastQueryLabel, retrievedText, warning);
+        saveLastSearch(warning);
         list.setSelection(0);
     }
 

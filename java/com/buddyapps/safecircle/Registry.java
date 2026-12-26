@@ -84,6 +84,7 @@ final class Registry {
         String jur = "";
         String uri = "";
         String imageUri = "";
+        String dob = "";
         int age = -1;
         boolean absconder = false;
         int aliasCount = 0;
@@ -114,6 +115,22 @@ final class Registry {
 
         String ageLabel() {
             return age > 0 ? "Age " + age : "Age not listed";
+        }
+
+        /** "1964-11-08T00:00:00" -> "Nov 8, 1964"; returns "" when no date of birth is listed. */
+        String dobLabel() {
+            String raw = dob == null ? "" : dob.trim();
+            if (raw.length() < 10) return "";
+            try {
+                String date = raw.substring(0, 10);
+                java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                in.setLenient(false);
+                java.util.Date d = in.parse(date);
+                if (d == null) return "";
+                return new java.text.SimpleDateFormat("MMM d, yyyy", Locale.US).format(d);
+            } catch (Exception e) {
+                return "";
+            }
         }
 
         Loc primaryLocation() {
@@ -157,6 +174,7 @@ final class Registry {
                 o.put("jur", jur);
                 o.put("uri", uri);
                 o.put("imageUri", imageUri);
+                o.put("dob", dob);
                 o.put("age", age);
                 o.put("absconder", absconder);
                 o.put("aliasCount", aliasCount);
@@ -193,8 +211,9 @@ final class Registry {
             p.suffix = o.optString("suffix", "");
             p.gender = o.optString("gender", "");
             p.jur = o.optString("jur", "");
-            p.uri = o.optString("uri", "");
+            p.uri = normalizeUri(o.optString("uri", ""));
             p.imageUri = PhotoLoader.normalizeUrl(o.optString("imageUri", ""));
+            p.dob = o.optString("dob", "");
             p.age = o.optInt("age", -1);
             p.absconder = o.optBoolean("absconder", false);
             p.aliasCount = o.optInt("aliasCount", 0);
@@ -332,8 +351,9 @@ final class Registry {
         }
         p.gender = clean(o.optString("gender", ""));
         p.jur = clean(o.optString("jurisdictionId", ""));
-        p.uri = clean(o.optString("offenderUri", ""));
+        p.uri = normalizeUri(clean(o.optString("offenderUri", "")));
         p.imageUri = PhotoLoader.normalizeUrl(clean(o.optString("imageUri", "")));
+        p.dob = clean(o.optString("dob", ""));
         p.absconder = o.optBoolean("absconder", false);
         if (o.has("age") && !o.isNull("age")) p.age = o.optInt("age", -1);
 
@@ -435,6 +455,34 @@ final class Registry {
         s = s.trim();
         if (s.equalsIgnoreCase("null") || s.equalsIgnoreCase("undefined")) return "";
         return s;
+    }
+
+    /** Registries whose record pages only work over plain http (no valid https endpoint). */
+    private static final String[] HTTP_ONLY_HOSTS = {
+            "nvsexoffenders.gov", "kspsor.state.ky.us", "sor.csosa.net"
+    };
+
+    /**
+     * Tidies an official record link from NSOPW: decodes stray HTML entities, trims it, encodes
+     * spaces, and upgrades legacy http:// links to https:// except for the few registries that
+     * only serve http (those hosts are allowed in res/xml/network_security_config.xml).
+     */
+    static String normalizeUri(String raw) {
+        if (raw == null) return "";
+        String u = raw.replace("&amp;", "&").replace("&#38;", "&").replace("&#x26;", "&").trim();
+        if (u.startsWith("http://")) {
+            String host = RecordParser.hostOf(u);
+            boolean keepHttp = false;
+            for (String h : HTTP_ONLY_HOSTS) {
+                if (RecordParser.isHost(host, h)) {
+                    keepHttp = true;
+                    break;
+                }
+            }
+            if (!keepHttp) u = "https://" + u.substring(7);
+        }
+        if (u.indexOf(' ') >= 0) u = u.replace(" ", "%20");
+        return u;
     }
 
     static String titleCase(String s) {

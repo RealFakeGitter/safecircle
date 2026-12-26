@@ -15,6 +15,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -25,6 +26,9 @@ public class DetailActivity extends Activity {
     private Registry.Person person;
     private String extraNote;
     private LinearLayout header;
+    private LinearLayout summaryContent;
+    private int summarySeq;
+    private boolean destroyed;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -151,6 +155,8 @@ public class DetailActivity extends Activity {
 
         StringBuilder sub = new StringBuilder();
         sub.append(person.ageLabel()).append("  ·  ").append(person.genderLabel());
+        String dob = person.dobLabel();
+        if (!dob.isEmpty()) sub.append("\nBorn ").append(dob);
         if (!person.jur.isEmpty()) {
             String stateName = Registry.stateName(person.jur);
             sub.append("\n").append(stateName.equalsIgnoreCase(person.jur) ? person.jur : stateName + " (" + person.jur + ")");
@@ -180,6 +186,15 @@ public class DetailActivity extends Activity {
             wp.bottomMargin = Ui.dp(this, 12);
             content.addView(warn, wp);
         }
+
+        // Offense & conviction summary (read from the official state record page)
+        LinearLayout summaryCard = Ui.card(this, 16);
+        summaryContent = new LinearLayout(this);
+        summaryContent.setOrientation(LinearLayout.VERTICAL);
+        summaryCard.addView(summaryContent, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams sumP = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sumP.bottomMargin = Ui.dp(this, 12);
+        content.addView(summaryCard, sumP);
 
         // Locations
         LinearLayout locCard = Ui.card(this, 16);
@@ -285,15 +300,21 @@ public class DetailActivity extends Activity {
             op.leftMargin = Ui.dp(this, 5);
             row.addView(recBtn, op);
             mapBtn.setOnClickListener(v -> openMap());
-            recBtn.setOnClickListener(v -> Ui.openUrl(this, finalUri.isEmpty() ? Registry.NSOPW_URL : finalUri));
+            recBtn.setText(finalUri.isEmpty() ? "Open NSOPW" : "Official record");
+            recBtn.setOnClickListener(v -> openRecord());
             content.addView(row, rp);
         } else {
-            TextView recBtn = Ui.button(this, finalUri.isEmpty() ? "Open NSOPW ↗" : "Open official registry record ↗", "navy");
+            TextView recBtn = Ui.button(this, finalUri.isEmpty() ? "Open NSOPW" : "Open official registry record", "navy");
             LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             op.topMargin = Ui.dp(this, 9);
-            recBtn.setOnClickListener(v -> Ui.openUrl(this, finalUri.isEmpty() ? Registry.NSOPW_URL : finalUri));
+            recBtn.setOnClickListener(v -> openRecord());
             content.addView(recBtn, op);
         }
+        TextView browserLink = Ui.tv(this, "Opens inside SafeCircle — your search stays open  ·  open in browser ↗", 12.5f, Ui.MUTED, false);
+        browserLink.setGravity(Gravity.CENTER);
+        browserLink.setPadding(0, Ui.dp(this, 9), 0, Ui.dp(this, 2));
+        browserLink.setOnClickListener(v -> Ui.openUrl(this, finalUri.isEmpty() ? Registry.NSOPW_URL : finalUri));
+        content.addView(browserLink, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Source
         LinearLayout sourceCard = Ui.card(this, 16);
@@ -326,6 +347,184 @@ public class DetailActivity extends Activity {
         LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp2.bottomMargin = Ui.dp(this, 4);
         content.addView(lawful, lp2);
+
+        startSummaryLoad();
+    }
+
+    // ---- Offense & conviction summary ----
+
+    private void startSummaryLoad() {
+        final int seq = ++summarySeq;
+        String uri = person.uri == null ? "" : person.uri.trim();
+        if (!(uri.startsWith("https://") || uri.startsWith("http://"))) {
+            renderSummary(null, "This result doesn't include a link to an official state record, so there is no state page to summarize.");
+            return;
+        }
+        showSummaryLoading();
+        RecordFetcher.fetch(uri, (summary, error) -> {
+            if (destroyed || isFinishing() || seq != summarySeq) return;
+            renderSummary(summary, error);
+        });
+    }
+
+    private LinearLayout summaryHeaderRow(String classification) {
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(Ui.label(this, "Offense & conviction summary", Ui.TEAL),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (classification != null && !classification.trim().isEmpty()) {
+            TextView c = pill(classification.trim(), Ui.BLUE_BG, Ui.NAVY_2);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.leftMargin = Ui.dp(this, 8);
+            head.addView(c, cp);
+        }
+        return head;
+    }
+
+    private void showSummaryLoading() {
+        summaryContent.removeAllViews();
+        summaryContent.addView(summaryHeaderRow(null));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        ProgressBar spin = new ProgressBar(this);
+        row.addView(spin, new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20)));
+        TextView t = Ui.tv(this, "Reading offense details from the official state registry…", 13.5f, Ui.TEXT_2, false);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tp.leftMargin = Ui.dp(this, 10);
+        row.addView(t, tp);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rp.topMargin = Ui.dp(this, 12);
+        summaryContent.addView(row, rp);
+    }
+
+    private void addSummaryMessage(String text, int color, float sizeSp, int topMarginDp) {
+        TextView t = Ui.tv(this, text, sizeSp, color, false);
+        t.setLineSpacing(Ui.dp(this, 2), 1.14f);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = Ui.dp(this, topMarginDp);
+        summaryContent.addView(t, p);
+    }
+
+    private void addSummaryActions(boolean primary) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rp.topMargin = Ui.dp(this, 12);
+        TextView retry = Ui.button(this, "Try again", "secondary");
+        LinearLayout.LayoutParams rtp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        rtp.rightMargin = Ui.dp(this, 5);
+        retry.setOnClickListener(v -> startSummaryLoad());
+        row.addView(retry, rtp);
+        if (primary) {
+            TextView open = Ui.button(this, "Open official record", "navy");
+            LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f);
+            op.leftMargin = Ui.dp(this, 5);
+            open.setOnClickListener(v -> openRecord());
+            row.addView(open, op);
+        }
+        summaryContent.addView(row, rp);
+    }
+
+    private void addSummaryRow(String label, String value, int topDp) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.TOP);
+        TextView l = Ui.tv(this, label, 12, Ui.MUTED, true);
+        l.setLineSpacing(Ui.dp(this, 1), 1.1f);
+        row.addView(l, new LinearLayout.LayoutParams(Ui.dp(this, 98), ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView v = Ui.tv(this, value, 13.5f, Ui.TEXT_2, false);
+        v.setLineSpacing(Ui.dp(this, 1), 1.14f);
+        row.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = Ui.dp(this, topDp);
+        summaryContent.addView(row, p);
+    }
+
+    private void renderSummary(RecordSummary s, String error) {
+        summaryContent.removeAllViews();
+        if (error != null || s == null) {
+            summaryContent.addView(summaryHeaderRow(null));
+            addSummaryMessage(error != null ? error : "Couldn't summarize this record right now.", Ui.TEXT_2, 13.5f, 9);
+            addSummaryMessage("You can still read the full record inside SafeCircle — your search stays open when you return.", Ui.MUTED, 12.5f, 7);
+            addSummaryActions(true);
+            return;
+        }
+        if (!s.supported || s.items.isEmpty()) {
+            summaryContent.addView(summaryHeaderRow(null));
+            addSummaryMessage(s.reason != null && !s.reason.isEmpty()
+                    ? s.reason : "The app couldn't summarize this registry's page.", Ui.TEXT_2, 13.5f, 9);
+            addSummaryMessage("Open the full official record inside SafeCircle to read the offense details there. Your search and results stay open when you come back.", Ui.MUTED, 12.5f, 7);
+            addSummaryActions(true);
+            return;
+        }
+
+        summaryContent.addView(summaryHeaderRow(s.classification));
+        String lastGroup = "";
+        boolean first = true;
+        for (RecordSummary.Item it : s.items) {
+            if (it.group != null && !it.group.isEmpty() && !it.group.equalsIgnoreCase(lastGroup)) {
+                TextView g = Ui.label(this, it.group, Ui.TEAL);
+                LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                gp.topMargin = Ui.dp(this, first ? 12 : 14);
+                gp.bottomMargin = Ui.dp(this, 2);
+                summaryContent.addView(g, gp);
+                lastGroup = it.group;
+                first = false;
+            }
+            if (!first) summaryContent.addView(Ui.divider(this));
+            first = false;
+            if (it.title != null && !it.title.isEmpty()) {
+                TextView title = Ui.bold(this, it.title, 15.5f, Ui.TEXT);
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                tp.topMargin = Ui.dp(this, 10);
+                summaryContent.addView(title, tp);
+            }
+            boolean hasTitle = it.title != null && !it.title.isEmpty();
+            if (it.code != null && !it.code.isEmpty()) {
+                TextView code = Ui.tv(this, it.code, 12.5f, Ui.TEAL_DARK, true);
+                code.setLetterSpacing(0.02f);
+                LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                cp.topMargin = Ui.dp(this, hasTitle ? 3 : 10);
+                summaryContent.addView(code, cp);
+            }
+            boolean anyRow = false;
+            for (String[] r : it.rows) {
+                if (r == null || r.length < 2) continue;
+                addSummaryRow(r[0], r[1], anyRow ? 6 : (hasTitle || (it.code != null && !it.code.isEmpty()) ? 8 : 10));
+                anyRow = true;
+            }
+        }
+
+        if (s.note != null && !s.note.isEmpty()) {
+            addSummaryMessage(s.note, Ui.AMBER, 12.5f, 11);
+        }
+        String source = "Summarized from " + s.sourceName
+                + (s.sourceHost.isEmpty() ? "" : " (" + s.sourceHost + ")")
+                + ". Registries can update or correct records, so check the full official record before relying on a detail.";
+        addSummaryMessage(source, Ui.MUTED, 12, 12);
+    }
+
+    @Override
+    protected void onDestroy() {
+        destroyed = true;
+        summarySeq++;
+        super.onDestroy();
+    }
+
+    private void openRecord() {
+        String uri = person.uri == null ? "" : person.uri.trim();
+        if (!(uri.startsWith("https://") || uri.startsWith("http://"))) uri = Registry.NSOPW_HOME;
+        String state = Registry.stateName(person.jur);
+        String host = RecordParser.hostOf(uri);
+        String label;
+        if (state == null || state.isEmpty() || state.equalsIgnoreCase(person.jur)) label = host;
+        else label = state + "  ·  " + host;
+        Intent i = new Intent(this, RecordActivity.class);
+        i.putExtra(RecordActivity.EXTRA_URL, uri);
+        i.putExtra(RecordActivity.EXTRA_LABEL, label);
+        startActivity(i);
     }
 
     private TextView pill(String text, int bg, int fg) {
