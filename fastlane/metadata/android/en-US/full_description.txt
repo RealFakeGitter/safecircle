@@ -1,0 +1,31 @@
+SafeCircle is a free, natively dark community-safety app for Android. It brings public sex offender registry information into one place — and it is never for sale. No ads, no accounts, no subscriptions, no tracking.
+
+SEARCH THE OFFICIAL U.S. REGISTRY
+Search the U.S. Department of Justice national registry (NSOPW) by first name, last name, state, territory or tribe, and optional city. Results include photos when the reporting registry provides them, date of birth, age, aliases and registered locations. Your last search is kept only on your phone, so results are still there if the app restarts.
+
+OFFENSE AND CONVICTION SUMMARIES
+Open a person and SafeCircle reads that person's official state registry page once, right then, and shows the offense, statute or code, conviction date, county, victim details and other published facts in a readable card. Supported registries include TX, GA, MI, VA, PA, MS, NC, MO, NE, WV, KY, CA, ID, NH, KS and DC. Registries that need a CAPTCHA or JavaScript-only viewer say so plainly and still open their full record in the app.
+
+OFFICIAL RECORDS OPEN IN THE APP
+Tapping "Official record" opens the state registry page in a built-in viewer, so your search and results are still there when you come back. A one-tap browser button is always available.
+
+MAP OF REGISTERED LOCATIONS
+Scan registered addresses within 1, 2 or 3 miles of a city, ZIP code, coordinates or your location. Markers distinguish registered residences from other registered locations. Tap a marker for a photo, address and a button to open the official record.
+
+OPTIONAL PROXIMITY ALERTS
+While alerts are on, SafeCircle checks the official registry around your phone about every 1 to 2 minutes and notifies you when a registered address is inside your chosen radius (0.5, 1, 2 or 3 miles). No location history is kept.
+
+RESEARCH NEWS AND COURT RECORDS
+Find recent news headlines for a name and open public court-record and web searches (CourtListener, Google News, Google) in your browser.
+
+WORLD REGISTRIES
+Search UK community records (offenders.org.uk — a third-party database compiled from news reports, not a police register) and Nigeria's official NAPTIP sexual offender database, plus one-tap links to official registers and help lines in other countries.
+
+PRIVACY
+No account, no sign-up, no analytics, no crash reporting, no ads, no third-party tracking SDKs. Searches go directly from your device to the official or selected source; SafeCircle has no server of its own. Alert locations are not stored as history. Offense summaries are not saved or uploaded by the app.
+
+FREE TO FORK, NEVER FOR SALE
+Anyone is free — and encouraged — to fork SafeCircle, study it, improve it, translate it and share it. It is explicitly forbidden to charge a single cent for it or for any fork, modified version or feature of it, because no one should pay for safety.
+
+DATA SOURCES AND DISCLAIMERS
+SafeCircle is an independent project. It is not affiliated with, endorsed by or operated by the U.S. Department of Justice, NSOPW, any state, territorial or tribal registry, NAPTIP, offenders.org.uk or any government. Registry data and summaries can be delayed, incomplete or wrong; always verify on the official record. Same-name matches are common. This information is for personal and community safety only — never use it to harass, threaten, stalk, intimidate or retaliate against anyone. Alerts are not real-time tracking and not a guarantee of safety. In an emergency, call your local emergency number (911 in the U.S., 112 in Nigeria, 999 in the UK).

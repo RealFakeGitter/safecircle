@@ -1,5 +1,6 @@
 build/
 *.apk
+!docs/fdroid/repo/*.apk
 *.idsig
 *.jks
 *.keystore

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeCircle — free community-safety app, never for sale</title>
+<meta name="description" content="SafeCircle is a free, natively dark Android app for searching official public sex offender registries. Free to fork, never for sale.">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0B1220; color: #E2E8F0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: #5EEAD4; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 20px 56px; }
+  header { display: flex; gap: 20px; align-items: center; margin-bottom: 28px; }
+  header img { width: 96px; height: 96px; border-radius: 20px; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+  h1 { margin: 0 0 4px; font-size: 2rem; line-height: 1.15; }
+  .tag { margin: 0; color: #94A3B8; }
+  .lead { font-size: 1.08rem; margin: 0 0 22px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 12px; font-weight: 700; text-decoration: none; border: 1px solid #1E293B; background: #111C30; color: #E2E8F0; }
+  .btn.primary { background: #14B8A6; color: #04211E; border-color: #14B8A6; }
+  .btn.badge { padding: 0; border: 0; background: none; }
+  .btn.badge img { display: block; height: 56px; width: auto; }
+  .card { background: #111C30; border: 1px solid #1E293B; border-radius: 16px; padding: 18px 20px; margin: 18px 0; }
+  .card h2 { margin: 0 0 8px; font-size: 0.82rem; letter-spacing: .08em; text-transform: uppercase; color: #5EEAD4; }
+  .card p { margin: 0 0 8px; }
+  code { font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #0B1220; border: 1px solid #1E293B; border-radius: 8px; padding: 2px 6px; word-break: break-all; display: inline-block; color: #CBD5E1; }
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 0; }
+  .shots img { width: 100%; height: auto; border-radius: 12px; border: 1px solid #1E293B; display: block; }
+  ul { margin: 6px 0 0; padding-left: 20px; }
+  li { margin: 4px 0; }
+  .never { font-weight: 700; color: #FCD34D; }
+  footer { margin-top: 28px; color: #94A3B8; font-size: 0.9rem; }
+  @media (max-width: 520px) { header { flex-direction: column; align-items: flex-start; gap: 14px; } .shots { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="screenshots/icon.png" alt="SafeCircle icon" width="96" height="96">
+    <div>
+      <h1>SafeCircle</h1>
+      <p class="tag">Free community-safety app for Android — natively dark, no ads, no accounts, no tracking.</p>
+    </div>
+  </header>
+
+  <p class="lead">Search the official U.S. Department of Justice national sex offender public registry (NSOPW), read offense and conviction summaries from official state registry pages, open official records inside the app, see registered locations on a map, get optional proximity alerts, and look up UK, Nigeria and other countries' public registers. <span class="never">Free to fork, never for sale — no one should pay for safety.</span></p>
+
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/RealFakeGitter/safecircle/releases/latest">Download APK</a>
+    <a class="btn badge" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.buddyapps.safecircle%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FRealFakeGitter%2Fsafecircle%22%2C%22author%22%3A%22RealFakeGitter%22%2C%22name%22%3A%22SafeCircle%22%7D" title="Add SafeCircle to Obtainium for automatic updates"><img src="assets/obtainium-badge.png" alt="Get it on Obtainium" width="161" height="62"></a>
+  </div>
+  <p class="tag">Android 8.0+ · <a href="https://github.com/RealFakeGitter/safecircle/releases/latest">Releases &amp; checksums</a> · <a href="https://github.com/RealFakeGitter/safecircle">Source code</a></p>
+
+  <div class="card">
+    <h2>Install &amp; auto-update</h2>
+    <ul>
+      <li><strong>APK:</strong> download the latest <code>SafeCircle-&lt;version&gt;.apk</code> from <a href="https://github.com/RealFakeGitter/safecircle/releases/latest">GitHub Releases</a> and open it on your phone.</li>
+      <li><strong>Obtainium:</strong> tap the badge above (or add <code>https://github.com/RealFakeGitter/safecircle</code> in Obtainium) to get new releases automatically.</li>
+      <li><strong>F-Droid client (self-hosted repo):</strong> see the card below.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>F-Droid-compatible repository</h2>
+    <p>Add this repository URL in F-Droid (or Droid-ify, Neo Store, etc.). The first time, confirm the signing certificate fingerprint:</p>
+    <p><strong>Repo URL</strong><br><code>https://realfakegitter.github.io/safecircle/fdroid/repo</code></p>
+    <p><strong>SHA-256 fingerprint</strong><br><code>F2:21:25:D9:78:ED:90:DB:A3:B6:46:06:E1:12:D1:7C:F8:96:16:9C:F9:2C:B1:56:EC:7D:E5:C7:17:0E:33:5E</code></p>
+    <p class="tag">Self-hosted and signed by SafeCircle's repository key. SafeCircle is not in the official f-droid.org main repository, because its rules require a license that allows selling modified versions and SafeCircle forbids selling.</p>
+  </div>
+
+  <div class="card">
+    <h2>Screenshots</h2>
+    <div class="shots">
+      <img src="screenshots/01_search_results.jpg" alt="Search results for a name in the official NSOPW registry" loading="lazy">
+      <img src="screenshots/02_record_details_summary.jpg" alt="Detail screen with offense and conviction summary" loading="lazy">
+      <img src="screenshots/03_official_record_in_app.jpg" alt="Official state registry record opened inside SafeCircle" loading="lazy">
+      <img src="screenshots/04_dark_map.jpg" alt="Dark map with registered residence marker" loading="lazy">
+      <img src="screenshots/05_proximity_alerts.jpg" alt="Optional proximity alerts setup" loading="lazy">
+      <img src="screenshots/06_world_registries.jpg" alt="World registries tab for UK, Nigeria and other countries" loading="lazy">
+    </div>
+  </div>
+
+  <footer>
+    Independent project — not affiliated with NSOPW, the U.S. Department of Justice, any registry, NAPTIP, offenders.org.uk or any government. Registry data can be delayed, incomplete or wrong; verify at the official source. Never use it to harass, threaten or retaliate against anyone. <a href="https://github.com/RealFakeGitter/safecircle/blob/main/LICENSE">SafeCircle Free Safety License 1.0 — free to fork, never for sale.</a>
+  </footer>
+</main>
+</body>
+</html>

@@ -4,7 +4,23 @@ It honestly boggles my mind that no app like this already exists. the other day 
 
 **Free community-safety app for Android — see public sex offender registry information in one place, and never pay for safety.**
 
+[![Latest release](https://img.shields.io/github/v/release/RealFakeGitter/safecircle?style=flat-square&color=14B8A6)](../../releases/latest)
+[![License: free to fork, never for sale](https://img.shields.io/badge/license-free%20to%20fork%2C%20never%20for%20sale-F59E0B?style=flat-square)](LICENSE)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#install)
+[![Obtainium ready](https://img.shields.io/badge/Obtainium-ready-14B8A6?style=flat-square)](#install)
+[![F-Droid repo](https://img.shields.io/badge/F--Droid-self--hosted%20repo-0F766E?style=flat-square)](#install)
+
 SafeCircle is a small, dependency-free Android app (plain Java, Android framework only — no Gradle, no AndroidX, no ads, no accounts, no tracking). It searches official public registries, shows registered locations on a map, can alert you when registered addresses are near your phone, and helps you find news, court records and international registry information.
+
+## Screenshots
+
+| Search official NSOPW records | Details with offense & conviction summary | Official record opens inside the app |
+| --- | --- | --- |
+| [![Search results listing a registry match with photo, age and address](docs/screenshots/01_search_results.jpg)](docs/screenshots/01_search_results.jpg) | [![Detail screen with offense summary, registered location and aliases](docs/screenshots/02_record_details_summary.jpg)](docs/screenshots/02_record_details_summary.jpg) | [![Official state registry page shown in SafeCircle's built-in viewer](docs/screenshots/03_official_record_in_app.jpg)](docs/screenshots/03_official_record_in_app.jpg) |
+
+| Dark map of registered locations | Optional proximity alerts | UK, Nigeria & world registries |
+| --- | --- | --- |
+| [![Dark map with a registered residence marker and legend](docs/screenshots/04_dark_map.jpg)](docs/screenshots/04_dark_map.jpg) | [![Proximity alert radius and status screen](docs/screenshots/05_proximity_alerts.jpg)](docs/screenshots/05_proximity_alerts.jpg) | [![World tab with UK and Nigeria registry search](docs/screenshots/06_world_registries.jpg)](docs/screenshots/06_world_registries.jpg) |
 
 ## Never for sale — free to fork
 
@@ -65,9 +81,33 @@ SafeCircle is an **independent project**. It is not affiliated with, endorsed by
 
 ## Install
 
-1. Open the [Releases](../../releases) page and download the latest `SafeCircle-<version>.apk`.
-2. On your Android phone (Android 8.0 / API 26 or newer), open the downloaded APK and allow installation from that source when Android asks.
+Android 8.0 (API 26) or newer is required. There are three ways to install — pick whichever you like.
+
+### 1. Direct APK (GitHub Releases)
+
+1. Open the [Releases](../../releases/latest) page and download the latest `SafeCircle-<version>.apk` (SHA-256 checksums are in `SHA256SUMS.txt`).
+2. On your Android phone, open the downloaded APK and allow installation from that source when Android asks.
 3. The APK is signed; updates require the same signing key and a higher version code.
+
+### 2. Obtainium (automatic updates straight from GitHub Releases)
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs apps directly from their releases pages and notifies you when a new version is out — no app store or account needed.
+
+[![Get it on Obtainium](docs/assets/obtainium-badge.png)](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.buddyapps.safecircle%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FRealFakeGitter%2Fsafecircle%22%2C%22author%22%3A%22RealFakeGitter%22%2C%22name%22%3A%22SafeCircle%22%7D)
+
+- On your phone, tap the badge above (or open <https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.buddyapps.safecircle%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FRealFakeGitter%2Fsafecircle%22%2C%22author%22%3A%22RealFakeGitter%22%2C%22name%22%3A%22SafeCircle%22%7D>) to add SafeCircle to Obtainium in one tap. If Obtainium isn't installed yet, the page offers a link to get it.
+- Or in Obtainium tap **Add App**, pick GitHub and paste `https://github.com/RealFakeGitter/safecircle`. Every release is tagged `v<version>` with the signed `SafeCircle-<version>.apk` attached, and Obtainium updates the app when a newer release appears.
+
+### 3. F-Droid-compatible repository (self-hosted, signed)
+
+SafeCircle is **not** in the official f-droid.org main repository: F-Droid's rules require an FSF/OSI-approved license that allows selling modified versions, and SafeCircle forbids charging for the app or any fork. Instead there is a self-hosted, signed F-Droid repository that works in F-Droid, Droid-ify, Neo Store and other F-Droid clients:
+
+- **Repo URL:** `https://realfakegitter.github.io/safecircle/fdroid/repo`
+- **Signing certificate fingerprint (SHA-256):** `F2:21:25:D9:78:ED:90:DB:A3:B6:46:06:E1:12:D1:7C:F8:96:16:9C:F9:2C:B1:56:EC:7D:E5:C7:17:0E:33:5E`
+
+In F-Droid open **Settings → Repositories → Add repository**, paste the URL, refresh, install **SafeCircle**, and confirm the fingerprint above when the client asks. The repository lives in [`docs/fdroid/repo`](docs/fdroid/repo) and is built with `tools/update-fdroid-repo.sh`; see [`docs/fdroid/README.md`](docs/fdroid/README.md) for details.
+
+There is also a small landing page with the download buttons at <https://realfakegitter.github.io/safecircle/>.
 
 The app has no dependencies outside the Android framework and bundles Leaflet (BSD-2-Clause) for the map. Map tiles and geocoding come from OpenStreetMap / your device's geocoder.
 
@@ -114,12 +154,17 @@ java/com/buddyapps/safecircle/
   Ui.java                  Dark palette and view helpers
 assets/                    Leaflet + map.html (dark map style & popups)
 res/                       Theme, icons, launcher icon, network security config
+fastlane/metadata/android/en-US/  Store listing metadata: short & full description, icon, phone screenshots, changelogs
+docs/                      Landing page (index.html), screenshots, Obtainium badge and the self-hosted F-Droid repo served by GitHub Pages
 tools/build-apk.sh         Build + sign script (curl-free, Gradle-free)
+tools/update-fdroid-repo.sh  Rebuild and sign the self-hosted F-Droid repo in docs/fdroid/repo
 ```
 
 ## Forking and contributing
 
 Fork it, translate it, improve it, add other countries' official sources, fix bugs, and send pull requests. The only rule that matters: **keep it free — never charge for it, in whole or in part**. By using, copying, or contributing to this project you agree to the [`LICENSE`](LICENSE). Forks are independent and must not claim endorsement by SafeCircle or the original authors.
+
+Find it useful? Share the [landing page](https://realfakegitter.github.io/safecircle/) or the [latest release](../../releases/latest) with your community — as long as nobody has to pay for it.
 
 ## License
 

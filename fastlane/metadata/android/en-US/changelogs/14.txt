@@ -1,0 +1,7 @@
+SafeCircle 1.2.0
+- Offense & conviction summary inside the app: opens the official state registry record once and shows offense, statute, conviction date, county and victim details in a readable card (TX, GA, MI, VA, PA, MS, NC, MO, NE, WV, KY, CA, ID, NH, KS, DC).
+- Official records open inside SafeCircle in a built-in viewer; "Browser" is always one tap away.
+- States that need a CAPTCHA or JavaScript-only viewer are explained plainly.
+- Your last search and its results survive app restarts (kept only on your phone).
+- Date of birth shown when the registry supplies it.
+- Cleaner official links (spaces encoded, stray escapes fixed, HTTPS where supported).
